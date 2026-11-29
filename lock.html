@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>ล็อกเลข</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Prompt","Noto Sans Thai",system-ui,sans-serif;color:#fff;background:
+radial-gradient(circle at 85% 10%,#3ddc9755,transparent 40%),radial-gradient(circle at 10% 30%,#5b7cff55,transparent 40%),radial-gradient(circle at 60% 100%,#ff4d8d55,transparent 50%),#150f33;
+background-attachment:fixed;display:flex;justify-content:center;padding:calc(24px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px))}
+main{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:18px}
+h1{margin:0;font-size:2rem;font-weight:800;background:linear-gradient(90deg,#3ddc97,#22b8e0,#a35bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hint{margin:0;color:#cfc8ff;text-align:center;font-size:.95rem}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+label{display:flex;align-items:center;gap:8px;color:#cfc8ff}
+input{font:inherit;font-weight:700;width:84px;padding:10px;border-radius:12px;border:2px solid #5b7cff;background:#ffffff14;color:#fff;text-align:center}
+.panel{width:100%;background:#ffffff12;border:1px solid #ffffff26;border-radius:20px;padding:16px;backdrop-filter:blur(6px)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:10px}
+.chips button{font:inherit;font-weight:800;font-size:1.05rem;color:#fff;cursor:pointer;padding:12px 0;border-radius:14px;border:2px solid var(--c);background:transparent;position:relative;transition:transform .12s}
+.chips button:active{transform:scale(.92)}
+.chips button[aria-pressed="true"]{background:var(--c);box-shadow:0 0 16px var(--c);color:#150f33}
+.chips button[aria-pressed="true"]::after{content:"🔒";position:absolute;top:-8px;right:-6px;font-size:.85rem}
+.sm{font:inherit;color:#fff;cursor:pointer;padding:9px 16px;border-radius:999px;border:1px solid #ffffff55;background:#ffffff14}
+a.go{font-weight:800;font-size:1.3rem;color:#fff;text-decoration:none;padding:15px 48px;border-radius:999px;background:linear-gradient(90deg,#3ddc97,#22b8e0);box-shadow:0 6px 0 #14788f,0 10px 24px #22b8e066}
+a.go:active{transform:translateY(4px);box-shadow:0 2px 0 #14788f}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#st{color:#ffc933;min-height:1.4em;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>ล็อกเลข</h1>
+<div class="row">
+<label>จาก <input id="min" type="number" value="1"></label>
+<label>ถึง <input id="max" type="number" value="12"></label>
+</div>
+<div class="panel">
+<p class="hint" style="margin-bottom:12px">แตะเลขที่ต้องการให้ออก ล็อกหลายเลขจะสุ่มเฉพาะกลุ่มที่ล็อก ถ้าไม่ล็อกเลย จะสุ่มปกติ</p>
+<div class="chips" id="chips"></div>
+<div class="row" style="margin-top:14px"><button class="sm" id="lockAll">ล็อกทั้งหมด</button><button class="sm" id="unlockAll">ปลดล็อกทั้งหมด</button></div>
+</div>
+<div id="st"></div>
+<a class="go" href="index.html">ไปหน้าหมุน</a>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=['#ff4d8d','#ff8a3d','#ffc933','#3ddc97','#22b8e0','#5b7cff','#a35bff'];
+let lo=1,hi=12,locked=new Set();
+try{const s=JSON.parse(localStorage.getItem('lw1')||'null');if(s){lo=s.lo;hi=s.hi;locked=new Set(s.locked||[])}}catch(e){}
+function save(){
+  try{localStorage.setItem('lw1',JSON.stringify({lo,hi,locked:[...locked]}));$('st').textContent=locked.size?'ล็อกไว้ '+locked.size+' เลข':'ยังไม่ได้ล็อก (สุ่มปกติ)'}
+  catch(e){$('st').textContent='เบราว์เซอร์นี้บันทึกค่าไม่ได้'}
+}
+const nums=()=>{const a=[];for(let i=lo;i<=hi;i++)a.push(i);return a};
+function chips(){
+  const box=$('chips');box.innerHTML='';
+  nums().forEach((v,i)=>{
+    const b=document.createElement('button');b.textContent=v;b.style.setProperty('--c',COLORS[i%7]);
+    b.setAttribute('aria-pressed',locked.has(v));
+    b.onclick=()=>{locked.has(v)?locked.delete(v):locked.add(v);save();chips()};
+    box.appendChild(b);
+  });
+}
+function apply(){
+  let a=parseInt($('min').value),b=parseInt($('max').value);
+  if(isNaN(a)||isNaN(b))return;
+  if(b<a)[a,b]=[b,a];if(b-a+1>48)b=a+47;if(b-a<1)b=a+1;
+  lo=a;hi=b;locked=new Set([...locked].filter(v=>v>=lo&&v<=hi));
+  $('min').value=lo;$('max').value=hi;save();chips();
+}
+$('min').onchange=$('max').onchange=apply;
+$('lockAll').onclick=()=>{nums().forEach(v=>locked.add(v));save();chips()};
+$('unlockAll').onclick=()=>{locked.clear();save();chips()};
+$('min').value=lo;$('max').value=hi;save();chips();
+</script>
+</body>
+</html>
